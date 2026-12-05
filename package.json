@@ -1,0 +1,12 @@
+{
+  "name": "collage-splitter",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Split a photo collage into separate images, in the browser, at full resolution.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  }
+}
