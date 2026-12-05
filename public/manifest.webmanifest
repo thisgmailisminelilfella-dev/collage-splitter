@@ -1,0 +1,18 @@
+{
+  "name": "Collage Splitter",
+  "short_name": "Splitter",
+  "description": "Cut a photo collage into separate images at full resolution, offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1012",
+  "theme_color": "#0f1012",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
