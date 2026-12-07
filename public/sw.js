@@ -1,4 +1,4 @@
-const CACHE = "collage-splitter-v1";
+const CACHE = "collage-splitter-v2";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -24,12 +24,18 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(request);
-      if (cached) return cached;
-
-      const response = await fetch(request);
-      if (response.ok) cache.put(request, response.clone());
-      return response;
+      // pages and their assets change on every deploy: ask the network first so
+      // an update is picked up on the next reload, and fall back to the cache
+      // only when offline
+      try {
+        const response = await fetch(request);
+        if (response.ok) cache.put(request, response.clone());
+        return response;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+      }
     })(),
   );
 });
