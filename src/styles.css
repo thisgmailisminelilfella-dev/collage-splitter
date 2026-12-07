@@ -156,12 +156,17 @@ main {
   background: #08090a;
   overflow: hidden;
   touch-action: pan-y;
+  /* stop the phone from opening its image/selection sheet on a long press */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.frame img {
+.frame canvas {
   display: block;
   width: 100%;
   height: auto;
+  pointer-events: none;
 }
 
 .overlay {
@@ -196,7 +201,8 @@ main {
 .line::after {
   content: "";
   position: absolute;
-  inset: -12px;
+  /* generous grab area: a fingertip is much wider than a 2px line */
+  inset: -18px;
 }
 
 .stageHint {
