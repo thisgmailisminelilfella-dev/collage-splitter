@@ -15,7 +15,6 @@ interface State {
   xBreaks: number[];
   yBreaks: number[];
   urls: string[];
-  previewUrl: string | null;
   busy: boolean;
 }
 
@@ -26,7 +25,6 @@ const state: State = {
   xBreaks: [],
   yBreaks: [],
   urls: [],
-  previewUrl: null,
   busy: false,
 };
 
@@ -39,6 +37,13 @@ function boot(): void {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (file) void loadFile(file);
   });
+
+  // A long press on the picture used to open Android's image sheet instead of
+  // dragging the line under the finger.
+  const frame = el("frame");
+  // (no touchstart preventDefault here: it cancels the pointer stream and the
+  // drag stops halfway. The canvas has no native image sheet to open anyway.)
+  frame.addEventListener("contextmenu", (event) => event.preventDefault());
 
   el("settingsBtn").addEventListener("click", openSettings);
   el("saveSettings").addEventListener("click", commitSettings);
@@ -143,6 +148,25 @@ function commitSettings(): void {
   setStatus(key ? "Key saved. It stays in this browser." : "Settings saved.");
 }
 
+const PREVIEW_EDGE = 1400;
+
+function showPreview(bitmap: ImageBitmap): void {
+  const preview = el<HTMLCanvasElement>("preview");
+  const scale = Math.min(1, PREVIEW_EDGE / Math.max(bitmap.width, bitmap.height));
+  preview.width = Math.max(1, Math.round(bitmap.width * scale));
+  preview.height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const context = preview.getContext("2d");
+  if (context) {
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, preview.width, preview.height);
+  }
+
+  // give the frame the image's shape so the cut lines line up even before the
+  // picture has painted (and so a failed preview cannot collapse it)
+  el("frame").style.aspectRatio = `${bitmap.width} / ${bitmap.height}`;
+}
+
 async function loadFile(file: File): Promise<void> {
   if (!file.type.startsWith("image/")) {
     setStatus("That file is not an image.", true);
@@ -160,16 +184,10 @@ async function loadFile(file: File): Promise<void> {
         .replace(/^-+|-+$/g, "")
         .slice(0, 40) || "collage";
 
-    // Keep the preview URL out of state.urls: clearResults() revokes
-    // everything in that list, which used to kill the preview mid-load.
-    const url = URL.createObjectURL(file);
-    const preview = el<HTMLImageElement>("preview");
-    preview.src = url;
-    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
-    state.previewUrl = url;
-    // give the frame the image's shape so the lines line up even before the
-    // picture has painted (and so a failed preview cannot collapse it)
-    el("frame").style.aspectRatio = `${bitmap.width} / ${bitmap.height}`;
+    // Paint the preview from the bitmap that is already decoded. Giving the
+    // <img> the original file meant the browser decoded the full photo a second
+    // time, which on a phone runs out of memory and leaves a blank frame.
+    showPreview(bitmap);
 
     const spec = analyzeGrid(bitmap);
     state.detected = spec;
@@ -396,7 +414,7 @@ function showResults(cells: CroppedCell[], zipBlob: Blob): void {
 function clearResults(): void {
   el("results").hidden = true;
   el("cells").textContent = "";
-  // result URLs only; the preview has its own URL and is still on screen
+  // only the generated result URLs are revoked; the preview is a canvas
   for (const url of state.urls) URL.revokeObjectURL(url);
   state.urls = [];
 }
